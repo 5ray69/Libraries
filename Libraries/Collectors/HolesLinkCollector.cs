@@ -76,7 +76,7 @@ namespace Libraries.Collectors
                 if (inst.Host == null)  // если у заглушки значение параметра Рабочая плоскость 'не связано'
                 {
                     linkHolesResult.NoHostAllHoles.Add(inst);
-                    level = _levelAnyObject.GetСlosestLevel(inst);
+                    level = _levelAnyObject.GetClosestLevel(inst);
                     ElementId levId = level.Id;
 
 

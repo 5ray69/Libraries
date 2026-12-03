@@ -76,7 +76,7 @@ namespace Libraries.Collectors
                 }
                 else  // (inst.Host == null) если у заглушки значение параметра Рабочая плоскость 'не связано'
                 {
-                    level = _levelAnyObject.GetСlosestLevel(inst);
+                    level = _levelAnyObject.GetClosestLevel(inst);
                     if (level == null)
                     {
                         _errorModel.UserWarning(new FamilyHasNoLevel().MessageForUser(inst)); // завершаем код

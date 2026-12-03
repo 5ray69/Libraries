@@ -6,8 +6,8 @@ namespace Libraries.LevelsLib
     /// Вспомогательная структура для хранения уровня и его предрасчитанной отметки
     /// </summary>
     /// <param name="Level"></param>
-    /// <param name="RoundedProjectElevation"></param>
-    public readonly record struct CachedLevelInfo(Level Level, double RoundedProjectElevation);
+    /// <param name="RoundedElevation"></param>
+    public readonly record struct CachedLevelInfo(Level Level, double RoundedElevation);
 
 
     /// <summary>
@@ -51,16 +51,17 @@ namespace Libraries.LevelsLib
                     if (element is Level level)
                     {
                         double roundedElevation = Math.Round(
-                                                            level.ProjectElevation,
+                                                            level.Elevation,
                                                             ElevationPrecisionDigits,
-                                                            MidpointRounding.AwayFromZero);
+                                                            MidpointRounding.AwayFromZero
+                                                            );
 
                         infos.Add(new CachedLevelInfo(level, roundedElevation));
                     }
                 }
 
                 // Сортируем уровни по возрастанию высотной отметки
-                infos.Sort((a, b) => a.RoundedProjectElevation.CompareTo(b.RoundedProjectElevation));
+                infos.Sort((a, b) => a.RoundedElevation.CompareTo(b.RoundedElevation));
 
                 cachedInfos = infos;
                 _cachedLevelInfosByDoc[docKey] = cachedInfos;

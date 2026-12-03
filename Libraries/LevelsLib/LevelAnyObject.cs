@@ -5,6 +5,7 @@ using Libraries.ErrorModelLib;
 
 namespace Libraries.LevelsLib
 {
+    //[Obsolete("Используйте AnyElementLevel совместно с нестатическим LevelCollector.")]
     /// <summary>
     /// Извлекает уровень любого объекта электрика
     /// </summary>
@@ -15,6 +16,12 @@ namespace Libraries.LevelsLib
         private static readonly ElementId _genericAnnotationId = new(BuiltInCategory.OST_GenericAnnotation);
 
         private readonly Document _doc = doc;
+
+        /// <summary>
+        /// <para> Константа точности округления отметок в футах (6 знаков ≈ 0.0003 мм), </para>
+        /// <para> используется и в LevelCache, и в ElevationDouble для идентичного округления </para>
+        /// </summary>
+        public const int ElevationPrecisionDigits = 6;
 
 
         /// <summary>
@@ -108,7 +115,7 @@ namespace Libraries.LevelsLib
             // https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns#property-patterns
             if (element is FamilyInstance { HostFace: Reference })
             {
-                return GetСlosestLevel(element);
+                return GetClosestLevel(element);
             }
 
 
@@ -133,7 +140,7 @@ namespace Libraries.LevelsLib
         /// <param name="element"></param>
         /// <returns></returns>
 
-        public Level GetСlosestLevel(Element element)
+        public Level GetClosestLevel(Element element)
         {
             double zElement = 0;
 
@@ -143,13 +150,18 @@ namespace Libraries.LevelsLib
                 Curve curve = locationCurve.Curve;
                 double minZ = Math.Round(
                                         Math.Min(curve.GetEndPoint(0).Z, curve.GetEndPoint(1).Z),
-                                        3, MidpointRounding.AwayFromZero
+                                        ElevationPrecisionDigits,
+                                        MidpointRounding.AwayFromZero
                                         );
                 zElement = minZ;
             }
             else if (element.Location is LocationPoint locationPoint)
             {
-                double zPoint = Math.Round(locationPoint.Point.Z, 3, MidpointRounding.AwayFromZero);
+                double zPoint = Math.Round(
+                                        locationPoint.Point.Z,
+                                        ElevationPrecisionDigits,
+                                        MidpointRounding.AwayFromZero
+                                        );
                 zElement = zPoint;
             }
 
@@ -157,3 +169,31 @@ namespace Libraries.LevelsLib
         }
     }
 }
+
+//public Level GetClosestLevel(Element element)
+//{
+//    double zElement;
+
+//    if (element.Location is LocationCurve locationCurve)
+//    {
+//        Curve curve = locationCurve.Curve;
+//        zElement = Math.Min(curve.GetEndPoint(0).Z, curve.GetEndPoint(1).Z);
+//    }
+//    else if (element.Location is LocationPoint locationPoint)
+//    {
+//        zElement = locationPoint.Point.Z;
+//    }
+//    else
+//    {
+//        // Fallback для элементов без Location (например, некоторые системные элементы или импортированная геометрия)
+//        BoundingBoxXYZ boundingBox = element.get_BoundingBox(null);
+//        if (boundingBox is null)
+//        {
+//            return null;
+//        }
+
+//        zElement = boundingBox.Min.Z;
+//    }
+
+//    return _elevationDouble.AboveLevel(zElement);
+//}

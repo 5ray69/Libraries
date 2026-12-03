@@ -35,7 +35,7 @@ namespace IntersectionOfHoles.UserWarningIntersectionOfHoles
             }
             else  // (familyInstance.Host == null) если у заглушки значение параметра Рабочая плоскость 'не связано'
             {
-                level = _levelAnyObject.GetСlosestLevel(familyInstance);
+                level = _levelAnyObject.GetClosestLevel(familyInstance);
             }
 
 
