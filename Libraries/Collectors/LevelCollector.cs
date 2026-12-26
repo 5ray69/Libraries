@@ -1,7 +1,6 @@
 ﻿using Autodesk.Revit.DB;
-using Libraries.Collectors;
 
-namespace UnassociatedWithLevel.LogicRevit.Collectors
+namespace Libraries.Collectors
 {
     /// <summary>
     /// Вспомогательная структура для хранения уровня и его предрасчитанной отметки
@@ -251,19 +250,121 @@ namespace UnassociatedWithLevel.LogicRevit.Collectors
         }
 
 
+        /// <summary>
+        /// <para> Возвращает отсортированный по возрастанию список уровней между двумя уровнями (включительно), </para>
+        /// <para> заданными их ElementId. </para>
+        /// </summary>
+        /// <param name="bottomLevelId"></param>
+        /// <param name="topLevelId"></param>
+        /// <returns></returns>
+        public List<LevelInfo> GetLevelInfosInRange(ElementId bottomLevelId, ElementId topLevelId)
+        {
+            List<LevelInfo> allInfos = GetSortedLevelInfos();
+            List<LevelInfo> result = [];
 
-        //Почему ResetCache() остаётся полезным:
+            bool inRange = false;
+
+            for (int i = 0; i < allInfos.Count; i++)
+            {
+                LevelInfo info = allInfos[i];
+                bool isBoundary = (info.Id == bottomLevelId || info.Id == topLevelId);
+
+                if (!inRange)
+                {
+                    if (isBoundary)
+                    {
+                        result.Add(info);
+
+                        // Если передан один и тот же уровень (нижний == верхний) — сразу выходим
+                        if (bottomLevelId == topLevelId)
+                        {
+                            break;
+                        }
+
+                        inRange = true;
+                    }
+                }
+                else
+                {
+                    result.Add(info);
+
+                    // Дошли до второй границы — выходим из цикла
+                    if (isBoundary)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+
+
+        /// <summary>
+        /// Возвращает отсортированный по возрастанию список уровней, 
+        /// высотные отметки которых находятся в диапазоне [bottomElevation, topElevation] включительно.
+        /// </summary>
+        /// <param name="bottomElevation">Высотная отметка нижнего уровня (в футах)</param>
+        /// <param name="topElevation">Высотная отметка верхнего уровня (в футах)</param>
+        public List<LevelInfo> GetLevelInfosInRange(double bottomElevation, double topElevation)
+        {
+            // На случай, если аргументы переданы в обратном порядке (сначала верхний, потом нижний)
+            if (bottomElevation > topElevation)
+            {
+                (bottomElevation, topElevation) = (topElevation, bottomElevation);
+            }
+
+            // Округляем границы точно так же, как это делается при построении LevelInfo
+            long minElevLong = (long)Math.Round(
+                bottomElevation * _elevationLongMultiplier,
+                0,
+                MidpointRounding.AwayFromZero
+            );
+
+            long maxElevLong = (long)Math.Round(
+                topElevation * _elevationLongMultiplier,
+                0,
+                MidpointRounding.AwayFromZero
+            );
+
+            List<LevelInfo> allInfos = GetSortedLevelInfos();
+            List<LevelInfo> result = [];
+
+            for (int i = 0; i < allInfos.Count; i++)
+            {
+                LevelInfo info = allInfos[i];
+
+                // Так как список отсортирован по возрастанию, 
+                // как только вышли за верхнюю границу — прерываем цикл
+                if (info.RoundedElevationLong > maxElevLong)
+                {
+                    break;
+                }
+
+                if (info.RoundedElevationLong >= minElevLong)
+                {
+                    result.Add(info);
+                }
+            }
+
+            return result;
+        }
+
+
+
+        //Почему ResetFields() остаётся полезным:
         //1.Внутренние изменения документа: Если код в рамках одной команды создаёт,
         //удаляет или переименовывает уровень, или меняет его отметку внутри Transaction,
         //экземпляр LevelCollector не узнает об этом сам. Проверка !_cachedLevelInfos[0].Level.IsValidObject
         //сработает только если удалят самый первый уровень, а переименование или добавление нового уровня она пропустит.
-        //Вызов ResetCache() после transaction.Commit() решает эту проблему без создания нового объекта коллектора.
+        //Вызов ResetFields() после transaction.Commit() решает эту проблему без создания нового объекта коллектора.
         //2.Немодальные окна (Modeless Dialogs) и IExternalEventHandler: В таких сценариях экземпляр LevelCollector
         //обычно хранится в поле класса окна или сервиса на протяжении всей сессии работы пользователя
         //Сброс кэша при получении события DocumentChanged обновит данные без пересоздания зависимостей.
         //3.Защита от утечек памяти (Memory Leaks): Ссылки на объекты Autodesk.Revit.DB.Level удерживают
         //неуправляемые обёртки Revit API в памяти. Если объект LevelCollector передан куда-то и продолжает
-        //жить после завершения основной логики, вызов ResetCache() гарантированно освободит ссылки на элементы Revit для сборщика мусора.
+        //жить после завершения основной логики, вызов ResetFields() гарантированно освободит ссылки на элементы Revit для сборщика мусора.
 
         /// <summary>
         /// Сброс данных
@@ -312,40 +413,3 @@ namespace UnassociatedWithLevel.LogicRevit.Collectors
         }
     }
 }
-
-//В ревите нельзя вывести больше 7 окон подря с помощью TaskDialog, 8-е окно выдаст ошибку или не покажет.
-//Поэтому закомментировал тесты, которые выводят окна с результатами.
-
-//LevelCollector levelCollector = new(doc);
-
-//List<LevelInfo> levelsInfos = levelCollector.GetSortedLevelInfos();
-//new LevelCollectorTests().ShowGetSortedLevelInfos(levelsInfos, "Список уровней с предрасчитанными отметками");
-
-//List<Level> levels = levelCollector.GetSortedLevels();
-//new LevelCollectorTests().ShowGetSortedLevels(levels, "Cортированный список уровней");
-
-//List<string> levelNames = levelCollector.GetSortedLevelNames();
-//new LevelCollectorTests().ShowGetSortedLevelNames(levelNames, "Сортированный список имен уровней");
-
-//Dictionary<string, ElementId> nameElementId = levelCollector.GetNameElementId();
-//new LevelCollectorTests().ShowGetNameElementId(nameElementId, "Cловарь, где ключ — имя уровня, а значение — его ElementId");
-
-//Dictionary<double, ElementId> doubleElementId = levelCollector.GetDoubleElementId();
-//new LevelCollectorTests().ShowGetDoubleElementId(doubleElementId, "Cловарь, где ключ — высотная отметка уровня Double, а значение — его ElementId");
-
-//Dictionary<string, long> nameLong = levelCollector.GetNameLong();
-//new LevelCollectorTests().ShowGetNameLong(nameLong, "Cловарь, где ключ — имя уровня, а значение — высотная отметка уровня long");
-
-//Dictionary<long, string> longName = levelCollector.GetLongName();
-//new LevelCollectorTests().ShowGetLongName(longName, "Cловарь, где ключ — высотная отметка уровня long, а значение — имя уровня");
-
-//levelCollector.ResetFields();  // очищаем поля класса LevelCollector, чтобы не держать их в памяти до закрытия Revit
-//new LevelCollectorTests().ShowResetFields(levelCollector);
-
-
-
-
-
-
-
-

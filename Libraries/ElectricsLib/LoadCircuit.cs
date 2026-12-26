@@ -1,8 +1,9 @@
 ﻿using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Electrical;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Libraries.Collectors;
+using Libraries.ErrorModelLib;
+using Libraries.LevelsLib;
+using Libraries.LevelsLib.UserWarningLevelsLib;
 
 namespace Libraries.ElectricsLib
 {
@@ -131,5 +132,44 @@ namespace Libraries.ElectricsLib
             }
             return false; // Если ни одно условие не выполнено
         }
+
+
+
+        /// <summary>
+        /// Возвращает список уникальных уровней, на которых находятся нагрузки цепи.
+        /// Если все нагрузки на одном уровне, список содержит один элемент.
+        /// </summary>
+        public List<Level> GetUniqueLevels(
+                                            ElectricalSystem electricalSystem,
+                                            AnyElementLevel anyElementLevel,
+                                            List<LevelInfo> levelInfos,
+                                            ErrorModel errorModel,
+                                            Document doc)
+        {
+            List<Level> uniqueLevels = [];
+            HashSet<ElementId> seenLevelIds = [];
+
+            foreach (var load in EnumerateLoads(electricalSystem))
+            {
+                Level level = anyElementLevel.GetLevel(load, levelInfos);
+
+                if (level == null)
+                {
+                    // Не найден уровень панели, показываем сообщение пользователю и завершаем код
+                    errorModel.UserWarning(new ElementHasNoLevel(doc).MessageForUser(load));
+                }
+
+                if (level != null && seenLevelIds.Add(level.Id))
+                {
+                    uniqueLevels.Add(level);
+                }
+            }
+
+            return uniqueLevels;
+        }
+
+
+
+
     }
 }

@@ -2,7 +2,7 @@
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 
-namespace Libraries.LevelsLib.Tests
+namespace Libraries.TestsShared
 {
     /// <summary>
     /// Класс для интерактивного выбора элементов пользователем в Revit.
@@ -13,7 +13,7 @@ namespace Libraries.LevelsLib.Tests
         private readonly UIDocument _uiDoc = uiDoc ?? throw new ArgumentNullException(nameof(uiDoc));
 
         /// <summary>
-        /// Выбирает ЛЮБОЙ элемент в модели и возвращает его как базовый тип <see cref="Element"/>.
+        /// Выбирает ЛЮБОЙ элемент в модели и возвращает его как базовый тип see cref="Element".
         /// </summary>
         /// <param name="prompt">Текст подсказки в левом нижнем углу экрана Revit.</param>
         /// <returns>Выбранный элемент или null, если пользователь нажал Esc.</returns>

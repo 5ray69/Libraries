@@ -10,6 +10,18 @@ namespace Libraries.LevelsLib
     public readonly record struct CachedLevelInfo(Level Level, double RoundedElevation);
 
 
+    //// Очищаем память так как статика держится в памяти до закрытия Revit
+    //// и если пользователь изменил высотные отметки уровней,
+    //// то будут использованы старые значения, если их не очистить из памяти.
+    //LevelCache.ResetCache();  // перед всем кодом
+
+    //finally  // выполнится ВСЕГДА: и после return Result.Succeeded, и после return Result.Cancelled на уровне catch (UserNotificationException)
+    //{
+    //    // Освобождаем память и ссылки на объекты Revit (Level) сразу после завершения команды, чтобы не держать их в памяти до закрытия Revit.
+    //    LevelCache.ResetCache();
+    //}
+
+
     /// <summary>
     /// Кэш уровней
     /// </summary>
@@ -301,3 +313,4 @@ namespace Libraries.LevelsLib
 //// Проверяет, все ли отметки уровней из связанного файла есть в отметках уровней основного файла.
 //List<string> missingElevationLevels = LevelCache.GetMissingElevationLevels(doc, linkDoc);
 //new OutList().ShowString(missingElevationLevels, "Список имен уровней с отсутствующими отметками в основном файле");
+

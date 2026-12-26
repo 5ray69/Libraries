@@ -1,8 +1,8 @@
 ﻿using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Electrical;
+using Libraries.Collectors;
 using Libraries.ErrorModelLib;
 using Libraries.LevelsLib.UserWarningLevelsLib;
-using UnassociatedWithLevel.LogicRevit.Collectors;
 
 namespace Libraries.LevelsLib
 {
@@ -34,6 +34,7 @@ namespace Libraries.LevelsLib
         /// <para>включая семейства на грани (не привязанные к уровню) и аннотации</para>
         /// </summary>
         /// <param name="element"></param>
+        /// <param name="levels"></param>
         /// <returns></returns>
         public Level GetLevel(Element element, List<LevelInfo> levels)
         {
@@ -130,13 +131,14 @@ namespace Libraries.LevelsLib
 
             return null;
         }
-
+        
 
         /// <summary>
-        /// <para>над каким уровнем находится элемент</para>
+        /// <para>над каким уровнем находится элемент</para> 
         /// <para>у вертикальных объектов берется нижняя точка</para>
         /// </summary>
         /// <param name="element"></param>
+        /// <param name="levels"></param>
         /// <returns></returns>
         public Level GetClosestLevel(Element element, List<LevelInfo> levels)
         {

@@ -1,9 +1,8 @@
 ﻿using Autodesk.Revit.DB;
 using System.Reflection;
-using UnassociatedWithLevel.LogicRevit.Collectors;
 using TaskDialog = Autodesk.Revit.UI.TaskDialog;
 
-namespace Tests.CollectorsTests
+namespace Libraries.Collectors.Tests
 {
     /// <summary>
     /// Выводит результаты методов класса LevelCollectorTests в окно
@@ -13,7 +12,7 @@ namespace Tests.CollectorsTests
         /// <summary>
         /// Вывод результата метода GetSortedLevelInfos
         /// </summary>
-        /// <param name="levelsInfo"></param>
+        /// <param name="levelsInfos"></param>
         /// <param name="nameList"></param>
         public void ShowGetSortedLevelInfos(List<LevelInfo> levelsInfos, string nameList)
         {
@@ -47,11 +46,11 @@ namespace Tests.CollectorsTests
 
             TaskDialog.Show("Список уровней", result);
         }
-
+       
         /// <summary>
         /// Вывод результата метода GetSortedLevelNames
         /// </summary>
-        /// <param name="levels"></param>
+        /// <param name="nameLevels"></param>
         /// <param name="nameList"></param>
         public void ShowGetSortedLevelNames(List<string> nameLevels, string nameList)
         {
@@ -186,36 +185,37 @@ namespace Tests.CollectorsTests
                                                     : string.Join("\n", nonNullFields);
 
             TaskDialog.Show("Проверка сброса полей в null", result);
-
-
-
-
-
-
-
-
-
-
-
-            //FieldInfo[] fields = typeof(LevelCollector)
-            //                        .GetFields(BindingFlags.Instance | BindingFlags.NonPublic);
-
-            //string result = string.Empty;
-
-            //foreach (FieldInfo field in fields)
-            //{
-            //    if (field.GetValue(levelCollector) != null)
-            //    {
-            //        result += $"Поле {field.Name} не равно null \n";
-            //    }
-            //}
-
-            //if (result == string.Empty)
-            //{
-            //    result = "Все поля равны null.";
-            //}
-
-            //TaskDialog.Show("Проверка сброса полей в null", result);
         }
     }
 }
+
+
+
+//В ревите нельзя вывести больше 7 окон подря с помощью TaskDialog, 8-е окно выдаст ошибку или не покажет.
+//Поэтому закомментировал тесты, которые выводят окна с результатами.
+
+//LevelCollector levelCollector = new(doc);
+
+//List<LevelInfo> levelInfos = levelCollector.GetSortedLevelInfos();
+//new LevelCollectorTests().ShowGetSortedLevelInfos(levelInfos, "Список уровней с предрасчитанными отметками");
+
+//List<Level> levels = levelCollector.GetSortedLevels();
+//new LevelCollectorTests().ShowGetSortedLevels(levels, "Cортированный список уровней");
+
+//List<string> levelNames = levelCollector.GetSortedLevelNames();
+//new LevelCollectorTests().ShowGetSortedLevelNames(levelNames, "Сортированный список имен уровней");
+
+//Dictionary<string, ElementId> nameElementId = levelCollector.GetNameElementId();
+//new LevelCollectorTests().ShowGetNameElementId(nameElementId, "Cловарь, где ключ — имя уровня, а значение — его ElementId");
+
+//Dictionary<double, ElementId> doubleElementId = levelCollector.GetDoubleElementId();
+//new LevelCollectorTests().ShowGetDoubleElementId(doubleElementId, "Cловарь, где ключ — высотная отметка уровня Double, а значение — его ElementId");
+
+//Dictionary<string, long> nameLong = levelCollector.GetNameLong();
+//new LevelCollectorTests().ShowGetNameLong(nameLong, "Cловарь, где ключ — имя уровня, а значение — высотная отметка уровня long");
+
+//Dictionary<long, string> longName = levelCollector.GetLongName();
+//new LevelCollectorTests().ShowGetLongName(longName, "Cловарь, где ключ — высотная отметка уровня long, а значение — имя уровня");
+
+//levelCollector.ResetFields();  // очищаем поля класса LevelCollector, чтобы не держать их в памяти до закрытия Revit
+//new LevelCollectorTests().ShowResetFields(levelCollector);
