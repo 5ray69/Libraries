@@ -10,8 +10,12 @@ namespace Libraries.ElectricsLib
     /// <summary>
     /// Нагрузки цепи
     /// </summary>
-    public class LoadCircuit
+    public class LoadCircuit(Document doc, ErrorModel errorModel)
     {
+        private readonly Document _doc = doc;
+        private readonly ErrorModel _errorModel = errorModel;
+
+
         /// <summary>
         /// <para>Вспомогательный метод. Не для использования.</para>
         /// <para>Перечисляет все FamilyInstance из системы нагрузок как поток</para>
@@ -142,9 +146,8 @@ namespace Libraries.ElectricsLib
         public List<Level> GetUniqueLevels(
                                             ElectricalSystem electricalSystem,
                                             AnyElementLevel anyElementLevel,
-                                            List<LevelInfo> levelInfos,
-                                            ErrorModel errorModel,
-                                            Document doc)
+                                            List<LevelInfo> levelInfos
+                                            )
         {
             List<Level> uniqueLevels = [];
             HashSet<ElementId> seenLevelIds = [];
@@ -156,7 +159,7 @@ namespace Libraries.ElectricsLib
                 if (level == null)
                 {
                     // Не найден уровень панели, показываем сообщение пользователю и завершаем код
-                    errorModel.UserWarning(new ElementHasNoLevel(doc).MessageForUser(load));
+                    _errorModel.UserWarning(new ElementHasNoLevel(_doc).MessageForUser(load));
                 }
 
                 if (level != null && seenLevelIds.Add(level.Id))
