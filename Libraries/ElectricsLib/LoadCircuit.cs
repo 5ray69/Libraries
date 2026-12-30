@@ -4,6 +4,7 @@ using Libraries.Collectors;
 using Libraries.ErrorModelLib;
 using Libraries.LevelsLib;
 using Libraries.LevelsLib.UserWarningLevelsLib;
+using Libraries.LocationLib;
 
 namespace Libraries.ElectricsLib
 {
@@ -172,7 +173,37 @@ namespace Libraries.ElectricsLib
         }
 
 
+        /// <summary>
+        /// <para> Возвращает список XYZ точек размещения нагрузок цепи. </para>
+        /// <para> Для линейных нагрузок (Curve) берется средняя точка. </para>
+        /// </summary>
+        /// <param name="electricalSystem"></param>
+        /// <param name="locationAnyObject"></param>
+        /// <returns></returns>
+        public List<XYZ> GetXYZsLoads(ElectricalSystem electricalSystem, LocationAnyObject locationAnyObject)
+        {
+            List<XYZ> xYZs = [];
 
+            if (electricalSystem == null || locationAnyObject == null)
+                return xYZs;
 
+            foreach (var load in EnumerateLoads(electricalSystem))
+            {
+                object location = locationAnyObject.GetSpatialElementOrLocationXyzOrLine(load);
+
+                if (location is XYZ point)
+                {
+                    xYZs.Add(point);
+                }
+                else if (location is Curve curve)
+                {
+                    // Для линейных нагрузок (например, линейных светильников) берем середину кривой
+                    xYZs.Add(curve.Evaluate(0.5, true));
+                }
+                // Если location == null, элемент просто пропускается
+            }
+
+            return xYZs;
+        }
     }
 }
