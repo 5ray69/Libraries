@@ -175,7 +175,7 @@ namespace Libraries.ElectricsLib
 
         /// <summary>
         /// <para> Возвращает список XYZ точек размещения нагрузок цепи. </para>
-        /// <para> Для линейных нагрузок (Curve) берется средняя точка. </para>
+        /// <para> Для линейных нагрузок (Curve) берется средняя точка линии. </para>
         /// </summary>
         /// <param name="electricalSystem"></param>
         /// <param name="locationAnyObject"></param>
