@@ -1,5 +1,4 @@
 ﻿using Autodesk.Revit.DB;
-using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Libraries.ElectricsLib.UserWarningElectricsLib;
 using Libraries.ErrorModelLib;
@@ -13,44 +12,56 @@ namespace Libraries.ElectricsLib
     public class Panels
     {
         private readonly Document _doc;
-        private readonly UIApplication _uiApp;
         private List<FamilyInstance> _cachedPanels;
 
         /// <summary>
-        /// Конструктор
+        /// Основной конструктор для новых и обновленных плагинов.
+        /// </summary>
+        /// <param name="doc"></param>
+        public Panels(Document doc)
+        {
+            _doc = doc;
+        }
+
+        /// <summary>
+        ///  Устаревший конструктор. Подсветится предупреждением при компиляции.
         /// </summary>
         /// <param name="doc"></param>
         /// <param name="uiApp"></param>
-        public Panels(Document doc, UIApplication uiApp)
+        [Obsolete("Передавайте только Document: new Panels(doc).", true)]
+        public Panels(Document doc, UIApplication uiApp) : this(doc)
         {
-            _doc = doc;
-            _uiApp = uiApp;
-
-            // Подписываемся на событие изменения документа
-            _uiApp.Application.DocumentChanged += OnDocumentChanged;
         }
 
         /// <summary>
         /// После использования класса нужно отписаться от события, чтобы избежать утечек памяти.
         /// </summary>
+        [Obsolete("Подписка на события удалена. Вызов этого метода больше не требуется.")]
         public void UnsubscribeEvent()
         {
-            _uiApp.Application.DocumentChanged -= OnDocumentChanged;
         }
 
         /// <summary>
-        /// Возвращает список всех панелей (с кэшированием).
+        /// Возвращает список всех панелей (с кэшированием в рамках жизни экземпляра).
         /// </summary>
         public IEnumerable<FamilyInstance> GetAll()
         {
             if (_cachedPanels == null) // первый вызов или сброшенный кэш
             {
-                _cachedPanels = new FilteredElementCollector(_doc)
-                    .OfCategory(BuiltInCategory.OST_ElectricalEquipment)
-                    .WhereElementIsNotElementType()
-                    .OfClass(typeof(FamilyInstance))
-                    .Cast<FamilyInstance>()
-                    .ToList();
+                FilteredElementCollector collector = new FilteredElementCollector(_doc)
+                                    .OfCategory(BuiltInCategory.OST_ElectricalEquipment)
+                                    .WhereElementIsNotElementType()
+                                    .OfClass(typeof(FamilyInstance));
+
+                _cachedPanels = new List<FamilyInstance>();
+                
+                foreach (Element element in collector)
+                {
+                    if (element is FamilyInstance familyInstance)
+                    {
+                        _cachedPanels.Add(familyInstance);
+                    }
+                }
             }
 
             return _cachedPanels;
@@ -59,146 +70,140 @@ namespace Libraries.ElectricsLib
         /// <summary>
         /// Найти панель по имени.
         /// </summary>
+        /// <param name="name"></param>
+        /// <returns></returns>
         public FamilyInstance GetByName(string name)
         {
-            return GetAll().FirstOrDefault(p => p.Name == name);
+            if (string.IsNullOrEmpty(name))
+            {
+                return null;
+            }
+
+            foreach (FamilyInstance panel in GetAll())
+            {
+                if (panel.Name == name)
+                {
+                    return panel;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>
         /// Вернет первую панель, у которой значение параметра Имя панели равно строке.
         /// </summary>
+        /// <param name="valueParameter"></param>
+        /// <returns></returns>
         public FamilyInstance GetByParameterNamePanel(string valueParameter)
         {
-            return GetAll()
-                .FirstOrDefault(p =>
-                    p.get_Parameter(BuiltInParameter.RBS_ELEC_PANEL_NAME)?.AsString() == valueParameter);
+            if (valueParameter == null)
+            {
+                return null;
+            }
+
+            foreach (FamilyInstance panel in GetAll())
+            {
+                Parameter param = panel.get_Parameter(BuiltInParameter.RBS_ELEC_PANEL_NAME);
+                if (param != null && param.AsString() == valueParameter)
+                {
+                    return panel;
+                }
+            }
+            return null;
         }
+
 
         /// <summary>
         /// Вернет первую панель, у которой значение параметра Имя панели содержит подстроку.
         /// </summary>
+        /// <param name="valueParameterContain"></param>
+        /// <returns></returns>
         public FamilyInstance GetByParameterNamePanelContain(string valueParameterContain)
         {
-            return GetAll()
-                .FirstOrDefault(p =>
-                    (bool)(p.get_Parameter(BuiltInParameter.RBS_ELEC_PANEL_NAME)?.AsString().Contains(valueParameterContain)));
+            if (string.IsNullOrEmpty(valueParameterContain))
+            {
+                return null;
+            }
+
+            foreach (FamilyInstance panel in GetAll())
+            {
+                Parameter param = panel.get_Parameter(BuiltInParameter.RBS_ELEC_PANEL_NAME);
+                string valParam = param != null ? param.AsString() : null;
+                if (valParam != null && valParam.Contains(valueParameterContain))
+                {
+                    return panel;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>
         /// Вернет первую панель, у которой подстрока до последней точки выделенная из значение параметра Имя панели равна подстроке.
         /// </summary>
+        /// <param name="valueToLastDot"></param>
+        /// <returns></returns>
         public FamilyInstance GetByParameterNamePanelLastDot(string valueToLastDot)
         {
-            FamilyInstance panelResult = null;
+            if (string.IsNullOrEmpty(valueToLastDot))
+            {
+                return null;
+            }
+
+            LevelAnyObject levelAnyObject = new (_doc);
+
             foreach (FamilyInstance panel in GetAll())
             {
-                string valParam = panel.get_Parameter(BuiltInParameter.RBS_ELEC_PANEL_NAME)?.AsString();
+                Parameter param = panel.get_Parameter(BuiltInParameter.RBS_ELEC_PANEL_NAME);
+                string valParam = param != null ? param.AsString() : null;
+
+                if (valParam == null || !valParam.Contains(valueToLastDot))
+                {
+                    continue;
+                }
+
                 //Если подстрока содержится в имени панели
                 //'точка подключений' тоже содержится в 'точка подключений2', поэтому дальше будет проверка на строгое равенство
-                if (valParam != null && valParam.Contains(valueToLastDot))
+                int dotIndex = valParam.LastIndexOf('.');
+                string valAfterLastDot = dotIndex >= 0
+                                                        ? valParam.Substring(dotIndex + 1)  // подстрока после последней точки U1 (этаж)
+                                                        : valParam;
+
+                Level level = levelAnyObject.GetLevel(panel);
+                string levelName = level != null ? level.Name : string.Empty;
+                string levelAfterDotNumber = levelName.Length >= 3
+                                                        ? levelName.Substring(1, 2)  // подстрока из имени уровня размещения семейства U1 (этаж)
+                                                        : string.Empty;
+
+                // Проверяем есть ли 'точка этаж' в имени панели и соответствует ли она уровню размещения семейства
+                if (levelAfterDotNumber != valAfterLastDot || dotIndex <= 0)
                 {
-                    int dotIndex = valParam.LastIndexOf('.');
-                    string valAfterLastDot = dotIndex >= 0
-                                                ? valParam.Substring(dotIndex + 1)  // подстрока после последней точки U1 (этаж)
-                                                : valParam;
+                    ErrorModel errorModel = new ErrorModel();
+                    errorModel.UserWarning(new NoDotLevelInNamePanel().MessageForUser(_doc, panel));
+                }
 
-                    LevelAnyObject levelAnyObject = new LevelAnyObject(_doc);
-                    string levelName = levelAnyObject.GetLevel(panel).Name;
-                    string levelAfterDotNumber = levelName.Substring(1, 2);  // подстрока из имени уровня размещения семейства U1 (этаж)
+                if (dotIndex <= 0)
+                {
+                    continue;
+                }
 
-                    //Проверяем есть ли 'точка этаж' в имени панели и соответствует ли она уровню размещения семейства
-                    if (levelAfterDotNumber != valAfterLastDot
-                        || dotIndex == 0)
-                    {
-                        ErrorModel errorModel = new();
-                        errorModel.UserWarning(new NoDotLevelInNamePanel().MessageForUser(_doc, panel));
-                    }
-
-                    string valParamToLastDot = valParam.Substring(0, dotIndex);  // подстрока после последней точки U1 (этаж)
-                    if (valParamToLastDot == valueToLastDot) // строгое равенство
-                    {
-                        panelResult = panel;
-                        break;
-                    }
+                string valParamToLastDot = valParam.Substring(0, dotIndex);  // подстрока после последней точки U1 (этаж)
+                if (valParamToLastDot == valueToLastDot)
+                {
+                    return panel;
                 }
             }
 
-            return panelResult;
+            return null;
         }
 
-
-
         /// <summary>
-        /// Сброс кэша
+        /// Сброс кэша (если внутри одной команды были изменены или удалены панели).
         /// </summary>
         public void InvalidateCache()
         {
             _cachedPanels = null;
         }
-
-        /// <summary>
-        /// Автоматический сброс кэша при изменении документа
-        /// </summary>
-        private void OnDocumentChanged(object sender, DocumentChangedEventArgs e)
-        {
-            // Проверяем изменилось ли что-то в документе (изменены/добавлены/удалены)
-            // Собираем все Id в одну коллекцию
-            var changedIds = e.GetModifiedElementIds()
-                              .Concat(e.GetAddedElementIds())
-                              .Concat(e.GetDeletedElementIds());
-
-            // Проверяем только изменения в ElectricalEquipment
-            foreach (var id in changedIds)
-            {
-                Element elem = _doc.GetElement(id);
-                if (elem != null && elem.Category != null &&
-                    elem.Category.Id == new ElementId(BuiltInCategory.OST_ElectricalEquipment))
-                {
-                    InvalidateCache(); // сбрасываем кэш
-                    break; // достаточно найти хотя бы один
-                }
-            }
-        }
     }
 }
-
-
-//private void OnDocumentChanged(object sender, DocumentChangedEventArgs e)
-//{
-//    // Проверяем, изменились ли панели (добавлены/удалены/изменены)
-//    bool hasChanges = e.GetAddedElementIds().Any()
-//                   || e.GetDeletedElementIds().Any()
-//                   || e.GetModifiedElementIds().Any();
-
-//    if (hasChanges)
-//    {
-//        InvalidateCache();
-//    }
-//}
-
-
-
-//private void OnDocumentChanged(object sender, DocumentChangedEventArgs e)
-//{
-//    var doc = sender as Document;
-
-//    var added = e.GetAddedElementIds()
-//                 .Select(id => doc.GetElement(id))
-//                 .OfType<FamilyInstance>()
-//                 .Where(fi => fi.Category.Id.IntegerValue ==
-//                              (int)BuiltInCategory.OST_ElectricalEquipment);
-
-//    var deleted = e.GetDeletedElementIds(); // тут уже элементов нет, только Id
-//    var modified = e.GetModifiedElementIds()
-//                    .Select(id => doc.GetElement(id))
-//                    .OfType<FamilyInstance>()
-//                    .Where(fi => fi.Category.Id.IntegerValue ==
-//                                 (int)BuiltInCategory.OST_ElectricalEquipment);
-
-//    if (added.Any() || deleted.Any() || modified.Any())
-//    {
-//        // Сбрасываем кэш панелей
-//        InvalidateCache();
-//    }
-//}
-

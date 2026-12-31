@@ -5,6 +5,7 @@ using Libraries.ErrorModelLib;
 using Libraries.LevelsLib;
 using Libraries.LevelsLib.UserWarningLevelsLib;
 using Libraries.LocationLib;
+using Libraries.LocationLib.UserWarningLocationLib;
 
 namespace Libraries.ElectricsLib
 {
@@ -191,6 +192,13 @@ namespace Libraries.ElectricsLib
             {
                 object location = locationAnyObject.GetSpatialElementOrLocationXyzOrLine(load);
 
+                if (location == null)
+                {
+                    // Не найдена точка размещения нагрузки, показываем сообщение пользователю и завершаем код
+                    _errorModel.UserWarning(new NoContainLocation().MessageForUser(load));
+                    return null;
+                }
+
                 if (location is XYZ point)
                 {
                     xYZs.Add(point);
@@ -200,7 +208,6 @@ namespace Libraries.ElectricsLib
                     // Для линейных нагрузок (например, линейных светильников) берем середину кривой
                     xYZs.Add(curve.Evaluate(0.5, true));
                 }
-                // Если location == null, элемент просто пропускается
             }
 
             return xYZs;
