@@ -11,13 +11,13 @@
 
     <!-- МЕТАДАННЫЕ ПАКЕТА (Заменяют блок <metadata>) -->
     <PackageId>5ray69.Libraries</PackageId>
-    <Version>7.0.0.67</Version>
+    <Version>7.0.0.68</Version>
     <Title>Libraries</Title>
     <Authors>5ray69</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>http://github.com/5ray69/Libraries.git/</PackageProjectUrl>
     <Description>Библиотека для Revit 2025 (.NET 8)</Description>
-    <PackageReleaseNotes>changed Panels add classes Panels and LevelsSelection</PackageReleaseNotes>
+    <PackageReleaseNotes>add classes LetterConverter, StringContainsEnglishLetter, ParameterHasNoValue</PackageReleaseNotes>
     <PackageTags>C#;package;Revit2025;net8</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     
@@ -46,6 +46,7 @@
     <Folder Include="BoundingBoxs\UserWarningBoundingBoxs\" />
     <Folder Include="BoundingBoxs\InterfaceBoundingBoxs\" />
     <Folder Include="Collectors\UserWarningCollectors\" />
+    <Folder Include="Letter\UserWarningLetter\" />
   </ItemGroup>
 
 </Project>
